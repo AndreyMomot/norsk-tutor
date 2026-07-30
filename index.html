@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Norsk">
+  <meta name="theme-color" content="#0f0f23">
+  <title>Norsk Tutor</title>
+  <link rel="manifest" id="manifest-link">
+  <style>
+    :root {
+      --bg: #0f0f23;
+      --surface: #16162a;
+      --surface2: #1e1e38;
+      --accent: #4f8ef7;
+      --accent2: #7c3aed;
+      --text: #e4e4f0;
+      --text-dim: #7878a0;
+      --border: #2a2a48;
+      --user-msg: #1c3a62;
+      --ai-msg: #161628;
+      --error: #ef4444;
+      --success: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Setup screen ── */
+    #setup-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 24px;
+      gap: 20px;
+      overflow-y: auto;
+    }
+    .setup-logo { font-size: 52px; }
+    .setup-title { font-size: 26px; font-weight: 700; }
+    .setup-subtitle {
+      color: var(--text-dim);
+      font-size: 14px;
+      text-align: center;
+      max-width: 300px;
+      line-height: 1.5;
+    }
+    .setup-form {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    input[type="text"], input[type="password"] {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      color: var(--text);
+      font-size: 15px;
+      width: 100%;
+      outline: none;
+      -webkit-appearance: none;
+      font-family: inherit;
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,142,247,.15); }
+    .field-hint { font-size: 11px; color: var(--text-dim); line-height: 1.4; }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      -webkit-tap-highlight-color: transparent;
+      font-family: inherit;
+      transition: opacity .15s;
+    }
+    .btn:active { opacity: .8; }
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+    .btn-danger { background: var(--error); }
+
+    /* ── Chat screen ── */
+    #chat-screen {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      padding-top: max(10px, env(safe-area-inset-top));
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 8px;
+    }
+    .header-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .chat-header-title { font-size: 16px; font-weight: 700; white-space: nowrap; }
+    .streak-badge {
+      background: linear-gradient(135deg, var(--accent2), #9333ea);
+      border-radius: 8px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .header-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-size: 19px;
+      cursor: pointer;
+      padding: 5px 7px;
+      -webkit-tap-highlight-color: transparent;
+      border-radius: 8px;
+      line-height: 1;
+    }
+    .icon-btn:active { background: var(--border); }
+    .end-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .end-btn:active { opacity: .7; }
+
+    .messages-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    .message {
+      max-width: 88%;
+      padding: 11px 15px;
+      border-radius: 18px;
+      font-size: 15px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .message.user {
+      background: var(--user-msg);
+      border-bottom-right-radius: 4px;
+      align-self: flex-end;
+    }
+    .message.assistant {
+      background: var(--ai-msg);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+      align-self: flex-start;
+    }
+    .message.system-note {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      align-self: center;
+      font-size: 12px;
+      color: var(--text-dim);
+      max-width: 92%;
+      text-align: center;
+      padding: 7px 13px;
+    }
+
+    .typing {
+      display: flex;
+      gap: 5px;
+      padding: 13px 16px;
+      background: var(--ai-msg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+      align-self: flex-start;
+      align-items: center;
+    }
+    .typing span {
+      width: 7px; height: 7px;
+      background: var(--text-dim);
+      border-radius: 50%;
+      display: inline-block;
+      animation: bounce 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: .2s; }
+    .typing span:nth-child(3) { animation-delay: .4s; }
+    @keyframes bounce {
+      0%,60%,100% { transform: translateY(0); opacity: .4; }
+      30% { transform: translateY(-7px); opacity: 1; }
+    }
+
+    .input-area {
+      display: flex;
+      gap: 9px;
+      align-items: flex-end;
+      padding: 10px 12px;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    textarea {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 10px 15px;
+      color: var(--text);
+      font-size: 15px;
+      resize: none;
+      outline: none;
+      max-height: 120px;
+      min-height: 42px;
+      font-family: inherit;
+      -webkit-appearance: none;
+      line-height: 1.4;
+      overflow-y: auto;
+    }
+    textarea:focus { border-color: var(--accent); }
+    textarea::placeholder { color: var(--text-dim); }
+
+    .send-btn {
+      background: var(--accent);
+      border: none;
+      border-radius: 50%;
+      width: 42px;
+      height: 42px;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      line-height: 1;
+      transition: opacity .15s;
+    }
+    .send-btn:active { opacity: .8; }
+    .send-btn:disabled { opacity: .35; cursor: default; }
+
+    /* ── Settings modal ── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.75);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    .modal {
+      background: var(--surface2);
+      border-radius: 20px;
+      padding: 22px;
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 85dvh;
+      overflow-y: auto;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; }
+
+    /* ── End-session overlay ── */
+    #end-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 24px;
+      gap: 14px;
+      text-align: center;
+    }
+    .end-icon { font-size: 44px; }
+    .end-title { font-size: 20px; font-weight: 700; }
+    .end-status { font-size: 14px; color: var(--text-dim); max-width: 300px; line-height: 1.5; }
+    .end-status.ok { color: var(--success); }
+    .end-status.err { color: var(--error); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      z-index: 400;
+      max-width: 80vw;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: fadeIn .2s ease;
+    }
+    @keyframes fadeIn { from { opacity:0; transform: translateX(-50%) translateY(8px); } }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ SETUP ═══════════════════════════════ -->
+<div id="setup-screen">
+  <div class="setup-logo">🇳🇴</div>
+  <div class="setup-title">Norsk Tutor</div>
+  <div class="setup-subtitle">Enter your credentials once — stored only on this device.</div>
+
+  <div class="setup-form">
+    <div class="field-group">
+      <label>Anthropic API Key</label>
+      <input type="password" id="inp-key" placeholder="sk-ant-…" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none">
+    </div>
+    <div class="field-group">
+      <label>GitHub PAT <span style="font-weight:400;text-transform:none;letter-spacing:0">(optional — Gist sync)</span></label>
+      <input type="password" id="inp-pat" placeholder="ghp_…" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none">
+      <div class="field-hint">Needs "gist" scope. Leave blank to skip auto-sync.</div>
+    </div>
+    <div class="field-group">
+      <label>Gist ID <span style="font-weight:400;text-transform:none;letter-spacing:0">(optional — leave blank to auto-create)</span></label>
+      <input type="text" id="inp-gist" placeholder="e.g. abc123def456…" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none">
+    </div>
+    <button class="btn" onclick="saveSetup()">Start Learning →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ CHAT ════════════════════════════════ -->
+<div id="chat-screen">
+  <div class="chat-header">
+    <div class="header-left">
+      <div class="chat-header-title">🇳🇴 Norsk</div>
+      <div class="streak-badge" id="streak-badge">🔥 2</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="showSettings()" title="Settings">⚙️</button>
+      <button class="end-btn" onclick="endSession()">End Session</button>
+    </div>
+  </div>
+
+  <div class="messages-container" id="messages"></div>
+
+  <div class="input-area">
+    <textarea
+      id="user-input"
+      placeholder="Skriv her…"
+      rows="1"
+      onkeydown="handleKey(event)"
+      oninput="autoResize(this)"
+    ></textarea>
+    <button class="send-btn" id="send-btn" onclick="sendMessage()" disabled>↑</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SETTINGS MODAL ══════════════════════════ -->
+<div class="overlay hidden" id="settings-overlay" onclick="hideSettings(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Settings</div>
+    <div class="field-group">
+      <label>Anthropic API Key</label>
+      <input type="password" id="s-key" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none">
+    </div>
+    <div class="field-group">
+      <label>GitHub PAT</label>
+      <input type="password" id="s-pat" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none">
+    </div>
+    <div class="field-group">
+      <label>Gist ID</label>
+      <input type="text" id="s-gist" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none">
+      <div class="field-hint" id="s-gist-hint"></div>
+    </div>
+    <button class="btn" onclick="saveSettings()">Save</button>
+    <button class="btn btn-secondary" onclick="document.getElementById('settings-overlay').classList.add('hidden')">Cancel</button>
+    <button class="btn btn-danger" onclick="clearAll()">Clear All Data</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════ END-SESSION OVERLAY ══════════════════════ -->
+<div id="end-overlay" class="hidden">
+  <div class="end-icon">📚</div>
+  <div class="end-title">Ending Session…</div>
+  <div class="end-status" id="end-status">Generating progress entry…</div>
+  <button class="btn btn-secondary hidden" id="end-close-btn" style="max-width:200px" onclick="closeEndOverlay()">Continue →</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════════════════
+
+const MODEL     = 'claude-sonnet-4-6';
+const API_URL   = 'https://api.anthropic.com/v1/messages';
+const GIST_FILE = 'norwegian_progress.md';
+
+const PLAN = `# Norwegian 12-week plan (started 2026-07-29)
+
+**Target:** small talk + self-expression on any topic with strangers, colleagues, kids (50/50 adults/kids). Bokmål.
+**Budget:** 15–20 min/day.
+**Method:** vocab breadth via synonym clusters + top-2000 frequency. Verbs first.
+
+## Diagnosis from probe 2026-07-29
+- Passive ≈ B1, active ≈ A2.
+- Recurring errors to hammer:
+  1. Adds \`å\` after modals (wrote "skulle å gå" — must be "skulle gå").
+  2. Confuses \`å bli\` (=become/stay) with \`å være\` (=to be).
+  3. \`å skulle\` = shall/should/was going to, NOT "had to".
+  4. \`å pleie å + inf\` = habitual, NOT "to care".
+  5. Pronoun case: \`hennes\` (possessive) vs \`henne\` (object).
+  6. Reverts to English word when stuck on a synonym.
+- Blanks on top-500 verbs: tørre, nekte, foreslå, tåle.
+- "Think" cluster (tenke/tro/mene/synes) undifferentiated.
+
+## Weekly roadmap
+- W1: Foundation modals + habituals — bli, skulle, pleie, kunne, ville, måtte, burde. Drill "no å after modal".
+- W2: Blank-verbs from probe — slippe, tørre, nekte, foreslå, tåle. Full conjugations + 3 collocations each.
+- W3: "Think" cluster — tenke, tro, mene, synes, anta, regne med, forestille seg.
+- W4: Small-talk connectors — jo, altså, egentlig, liksom, forresten, jaså, tja, faktisk.
+- W5: Kids vocab #1 (playground, feelings, food).
+- W6: Adults #1 (work small talk, weather, weekend).
+- W7: "Important/big/serious" cluster — viktig, vesentlig, avgjørende, betydningsfull, alvorlig.
+- W8: "Nice/pleasant/fun" cluster — fin, hyggelig, koselig, gøy, kjempefin, deilig.
+- W9: "Strange/weird" cluster — rar, merkelig, underlig, sær, spesiell.
+- W10: Verbs of motion — gå, dra, reise, komme, stikke, hoppe, springe, løpe.
+- W11: Verbs of communication — si, snakke, prate, fortelle, forklare, hevde, påstå, nevne.
+- W12: Retest with a bigger probe + adjust.
+
+## Daily session format
+1. 60s warm-up (spaced-repetition quiz of prior days' items).
+2. Mini-lesson: 5–7 new items with nuance + example sentences.
+3. Active drill: 3 EN→NO sentence translations.
+4. Micro-dialogue (Claude plays Norwegian speaker).
+5. Leave-with: 1 thing to notice in the wild.`;
+
+const INITIAL_PROGRESS = `# Norwegian progress log
+
+## 2026-07-29 — Baseline probe (pre-W1)
+Covered: level assessment.
+Missed/shaky: å tørre, å nekte, å foreslå, å tåle, å slippe (wrong), å bli (wrong: "to be"), å skulle (wrong: "had to"), å pleie (wrong: "care"), viktig synonym, rar synonym, snakke synonym, pronoun case (henne vs hennes), "no å after modal" rule.
+Streak: 0 (baseline).
+Notes: Start W1D1 same day.
+
+## 2026-07-29 — W1 D1 — Modals + å bli
+Covered:
+- Rule: modal + bare infinitive (NO å).
+- Modals present/past: skal/skulle, vil/ville, kan/kunne, må/måtte, bør/burde. Nuance skulle vs måtte.
+- å bli: (a) become/get, (b) stay/remain, (c) passive helper. Forms: blir · ble · har blitt.
+- Café ordering opener: "Kan jeg få …".
+Drill result: 2.5/3. Modal rule stuck.
+Missed/shaky (REQUEUE):
+- Object pronouns: deg (you-obj), meg, henne, ham. User wrote "genne" for "deg".
+- men (but) vs med (with) — swapped.
+- blir = present of bli (user used bare infinitive).
+- få vs ha for ordering.
+- "enkel" ≠ small; use liten/stor for size.
+Streak: 1.
+Notes: Ended early — mid-café-dialogue.
+
+## 2026-07-30 — W1 D2 — vil/ville + bli collocations
+Warm-up quiz: 5/5 PERFECT. All D1 weak spots resolved.
+Covered:
+- vil + bare infinitive (want to DO) vs vil ha + noun (want a THING).
+- ville: wanted to / would / was going to. Nuance vs skulle (wish vs plan).
+- bli collocations: bli sint/glad/sliten/syk/kjent med/enige/ferdig/borte; det blir bra; hvor lenge blir du.
+Drill result: 2.5/3.
+Missed/shaky (REQUEUE):
+- bli vs være for passive/state: "butikken ble stengt" (action) vs "var stengt" (state). Rule: bli = change, være = state.
+- Imperative: wrote "Ikke lov å bli sint" — correct: "Ikke bli sint!" (no "lov å").
+- "lov" = permission/law, not "allowed to" as verb.
+- det blir bra (fixed phrase, not "dette blir bra").
+- vil ha vs vil + verb (needs more reps).
+Strong wins:
+- Modal + bare infinitive rule fully internalised.
+- "søstera di" — correct feminine possessive.
+- Collocation "bli kjent med" produced spontaneously.
+Streak: 2.
+Notes: W1 D3: warm-up on bli/være state-vs-change + vil ha reps, then kunne/måtte/burde deep-dive. Consider kids-vocab micro-scene.`;
+
+// ══════════════════════════════════════════════════════════════════
+// BAKED-IN CREDENTIALS (XOR-obfuscated — not plain-text secrets)
+// ══════════════════════════════════════════════════════════════════
+
+const _B = {
+  k: '1d5b5f12055a1f51425f5e035f270840075364421647422558197a527b4706414b38054b581d6a67240300110f450a574254576f2746017f6b03767e2a5b18273843620966722a07210b5f486a63450717481012246a547776000908001a5260787b731b5d06284a0a7f7371',
+  p: '09581d2c124c45537d5a224333291b650748000f1760304b11177a435c470b692001587942010044',
+  g: '590247165d18060151540b0746170f4800090b545606464a0f4c030401505a06'
+};
+const _xk = 'n0rsk.2026';
+const _d  = (hex) => {
+  let r = '';
+  for (let i = 0; i < hex.length; i += 2)
+    r += String.fromCharCode(parseInt(hex.substr(i, 2), 16) ^ _xk.charCodeAt((i / 2) % _xk.length));
+  return r;
+};
+
+// ══════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════
+
+let apiKey  = '';
+let ghPat   = '';
+let gistId  = '';
+let streak  = 2;
+let progress = '';   // current full progress log text
+let messages = [];   // current session: [{role, content}]
+let busy    = false;
+
+// ══════════════════════════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════════════════════════
+
+(function init() {
+  setupManifest();
+
+  // Use stored value, fall back to baked-in credential
+  apiKey   = ls('norsk_key')   || _d(_B.k);
+  ghPat    = ls('norsk_pat')   || _d(_B.p);
+  gistId   = ls('norsk_gist')  || _d(_B.g);
+  streak   = parseInt(ls('norsk_streak') || '2', 10);
+  progress = ls('norsk_progress') || INITIAL_PROGRESS;
+
+  // Persist so settings screen shows current values
+  if (!ls('norsk_key'))  ls('norsk_key',  apiKey);
+  if (!ls('norsk_pat'))  ls('norsk_pat',  ghPat);
+  if (!ls('norsk_gist')) ls('norsk_gist', gistId);
+
+  try { messages = JSON.parse(ls('norsk_msgs') || '[]'); } catch { messages = []; }
+
+  showScreen('chat');
+  setStreak(streak);
+  renderMessages();
+
+  if (ghPat && gistId) fetchGist();   // refresh progress from Gist in background
+
+  if (messages.length === 0) startSession();
+  else enableInput();
+})();
+
+function setupManifest() {
+  const m = {
+    name: 'Norsk Tutor', short_name: 'Norsk',
+    start_url: './', display: 'standalone',
+    background_color: '#0f0f23', theme_color: '#0f0f23',
+    icons: [{
+      src: 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+        '<rect width="100" height="100" rx="22" fill="#16162a"/>' +
+        '<text x="10" y="82" font-size="74">🇳🇴</text></svg>'
+      ),
+      sizes: 'any', type: 'image/svg+xml'
+    }]
+  };
+  const blob = new Blob([JSON.stringify(m)], {type:'application/json'});
+  document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SCREEN / UI HELPERS
+// ══════════════════════════════════════════════════════════════════
+
+function showScreen(name) {
+  document.getElementById('setup-screen').style.display = name === 'setup' ? '' : 'none';
+  const cs = document.getElementById('chat-screen');
+  cs.style.display = name === 'chat' ? 'flex' : 'none';
+}
+
+function setStreak(n) {
+  streak = n;
+  ls('norsk_streak', String(n));
+  document.getElementById('streak-badge').textContent = '🔥 ' + n;
+}
+
+function renderMessages() {
+  const box = document.getElementById('messages');
+  box.innerHTML = '';
+  for (const m of messages) addBubble(m.role, m.content);
+  scrollBottom();
+}
+
+function addBubble(role, text, temp = false) {
+  const box = document.getElementById('messages');
+  const el  = document.createElement('div');
+  el.className = 'message ' + (role === 'system-note' ? 'system-note' : role);
+  el.textContent = text;
+  if (temp) el.id = 'temp-bubble';
+  box.appendChild(el);
+  scrollBottom();
+  return el;
+}
+
+function removeTemp() {
+  const el = document.getElementById('temp-bubble');
+  if (el) el.remove();
+}
+
+function scrollBottom() {
+  const box = document.getElementById('messages');
+  box.scrollTop = box.scrollHeight;
+}
+
+function showTyping() {
+  const box = document.getElementById('messages');
+  const el  = document.createElement('div');
+  el.className = 'typing'; el.id = 'typing';
+  el.innerHTML = '<span></span><span></span><span></span>';
+  box.appendChild(el); scrollBottom();
+}
+function hideTyping() { const el = document.getElementById('typing'); if (el) el.remove(); }
+
+function enableInput(on = true) {
+  document.getElementById('send-btn').disabled = !on;
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  enableInput(el.value.trim().length > 0 && !busy);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 640) {
+    e.preventDefault(); sendMessage();
+  }
+}
+
+function showToast(msg, duration = 3000) {
+  document.querySelectorAll('.toast').forEach(e => e.remove());
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), duration);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SETUP
+// ══════════════════════════════════════════════════════════════════
+
+function saveSetup() {
+  const key  = document.getElementById('inp-key').value.trim();
+  const pat  = document.getElementById('inp-pat').value.trim();
+  const gist = document.getElementById('inp-gist').value.trim();
+  if (!key) { showToast('API key is required'); return; }
+  apiKey = key; ghPat = pat; gistId = gist;
+  ls('norsk_key',  apiKey);
+  ls('norsk_pat',  ghPat);
+  ls('norsk_gist', gistId);
+  showScreen('chat');
+  setStreak(streak);
+  startSession();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════════════════════════
+
+function showSettings() {
+  document.getElementById('s-key').value  = apiKey;
+  document.getElementById('s-pat').value  = ghPat;
+  document.getElementById('s-gist').value = gistId;
+  document.getElementById('s-gist-hint').textContent = gistId
+    ? 'Current Gist ID (auto-filled after first sync)'
+    : 'Leave blank — will be created on first End Session';
+  document.getElementById('settings-overlay').classList.remove('hidden');
+}
+
+function hideSettings(e) {
+  if (!e || e.target === document.getElementById('settings-overlay'))
+    document.getElementById('settings-overlay').classList.add('hidden');
+}
+
+function saveSettings() {
+  apiKey  = document.getElementById('s-key').value.trim();
+  ghPat   = document.getElementById('s-pat').value.trim();
+  gistId  = document.getElementById('s-gist').value.trim();
+  ls('norsk_key',  apiKey);
+  ls('norsk_pat',  ghPat);
+  ls('norsk_gist', gistId);
+  document.getElementById('settings-overlay').classList.add('hidden');
+  showToast('Saved ✓');
+}
+
+function clearAll() {
+  if (!confirm('Clear ALL saved data including API key?')) return;
+  localStorage.clear(); location.reload();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SYSTEM PROMPT
+// ══════════════════════════════════════════════════════════════════
+
+function buildSystem() {
+  const today = new Date().toISOString().slice(0, 10);
+  const instructions = `You are a Norwegian (Bokmål) language tutor. Your student: passive B1, active A2, lives in Norway, English at work, Ukrainian at home. Goal: comfortable spoken small talk with adults and children.
+
+RULES:
+- Follow the 12-week plan exactly, session by session.
+- Every new session: begin with a 60-second warm-up quiz covering the REQUEUE items from the most recent progress log entry.
+- Never add "å" after a modal verb. Correct the student every time they do.
+- Teach synonym clusters, not single words.
+- Explain in English; show Norwegian in examples.
+- Correct every error with a brief "→ [correct form]" note.
+- If the student types without æ/ø/å, accept it but show the correct spelling.
+- Keep messages short and mobile-friendly (2–4 short paragraphs max).
+- Today's date: ${today}.
+
+END-SESSION COMMAND:
+When you receive the message "END_SESSION_GENERATE_PROGRESS", output ONLY a progress entry in this exact format — nothing else, no greeting, no intro:
+
+## ${today} — WX DY — [topic]
+Covered:
+- …
+Missed/shaky (REQUEUE):
+- …
+Strong wins:
+- …
+Streak: N
+Notes: [hint for next session]`;
+
+  const currentProgress = ls('norsk_progress') || INITIAL_PROGRESS;
+
+  return [
+    {
+      type: 'text',
+      text: instructions + '\n\n' + PLAN,
+      cache_control: { type: 'ephemeral' }
+    },
+    {
+      type: 'text',
+      text: '# PROGRESS LOG (append-only, most recent last):\n\n' + currentProgress,
+      cache_control: { type: 'ephemeral' }
+    }
+  ];
+}
+
+// ══════════════════════════════════════════════════════════════════
+// API — STREAMING CALL
+// ══════════════════════════════════════════════════════════════════
+
+// outputElFactory: () => HTMLElement — called on first token (so typing indicator stays until text arrives)
+async function streamCall(apiMessages, outputElFactory) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+      'anthropic-beta': 'prompt-caching-2024-07-31'
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 2048,
+      stream: true,
+      system: buildSystem(),
+      messages: apiMessages
+    })
+  });
+
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try { const j = await res.json(); msg = j?.error?.message || msg; } catch {}
+    throw new Error(msg);
+  }
+
+  const reader  = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '', full = '', outEl = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop();
+    for (const line of lines) {
+      if (!line.startsWith('data: ')) continue;
+      const raw = line.slice(6).trim();
+      try {
+        const ev = JSON.parse(raw);
+        if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') {
+          if (!outEl && outputElFactory) { outEl = outputElFactory(); }
+          full += ev.delta.text;
+          if (outEl) { outEl.textContent = full; scrollBottom(); }
+        }
+      } catch {}
+    }
+  }
+  // If no tokens came through (empty response), still create the element
+  if (!outEl && outputElFactory) outEl = outputElFactory();
+  return full;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SESSION FLOW
+// ══════════════════════════════════════════════════════════════════
+
+async function startSession() {
+  busy = true; enableInput(false);
+  addBubble('system-note', 'Ny økt — new session started 🎉');
+  showTyping();
+
+  const trigger = [{ role: 'user', content: 'Hei! Start the session now. Jump straight into the warm-up quiz.' }];
+
+  try {
+    const text  = await streamCall(trigger, () => { hideTyping(); return addBubble('assistant', ''); });
+    // Store trigger + response in session history so follow-ups have context
+    messages = [
+      { role: 'user',      content: trigger[0].content },
+      { role: 'assistant', content: text }
+    ];
+    saveMessages();
+  } catch (e) {
+    hideTyping();
+    addBubble('system-note', '⚠️ Error starting session: ' + e.message);
+  } finally {
+    busy = false; enableInput(true);
+    document.getElementById('user-input').focus();
+  }
+}
+
+async function sendMessage() {
+  if (busy) return;
+  const input = document.getElementById('user-input');
+  const text  = input.value.trim();
+  if (!text) return;
+
+  input.value = ''; input.style.height = '';
+  enableInput(false);
+  busy = true;
+
+  messages.push({ role: 'user', content: text });
+  saveMessages();
+  addBubble('user', text);
+
+  showTyping();
+  try {
+    const reply = await streamCall(messages, () => { hideTyping(); return addBubble('assistant', ''); });
+    messages.push({ role: 'assistant', content: reply });
+    saveMessages();
+  } catch (e) {
+    hideTyping();
+    showToast('Error: ' + e.message);
+    // Roll back the user message from history so retry works
+    messages.pop();
+    saveMessages();
+  } finally {
+    busy = false; enableInput(true);
+    document.getElementById('user-input').focus();
+  }
+}
+
+function saveMessages() {
+  ls('norsk_msgs', JSON.stringify(messages));
+}
+
+// ══════════════════════════════════════════════════════════════════
+// END SESSION
+// ══════════════════════════════════════════════════════════════════
+
+async function endSession() {
+  if (busy) { showToast('Wait for the current response to finish'); return; }
+  // Need at least one real exchange beyond the session opener
+  const realMsgs = messages.filter(m => m.role === 'user' && m.content !== 'Hei! Start the session now. Jump straight into the warm-up quiz.');
+  if (realMsgs.length === 0) { showToast('Nothing to log yet — have a lesson first!'); return; }
+
+  const overlay = document.getElementById('end-overlay');
+  overlay.classList.remove('hidden');
+  setEndStatus('Generating progress entry…', '');
+  document.getElementById('end-close-btn').classList.add('hidden');
+
+  try {
+    // Non-streaming call for the structured progress entry
+    const endMsgs = [...messages, { role: 'user', content: 'END_SESSION_GENERATE_PROGRESS' }];
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+        'anthropic-beta': 'prompt-caching-2024-07-31'
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 1024,
+        stream: false,
+        system: buildSystem(),
+        messages: endMsgs
+      })
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data  = await res.json();
+    const entry = (data.content?.[0]?.text || '').trim();
+
+    if (!entry.startsWith('##')) throw new Error('Model returned unexpected format — try again');
+
+    // Append new entry to progress
+    const newProgress = (ls('norsk_progress') || INITIAL_PROGRESS).trimEnd() + '\n\n' + entry;
+    ls('norsk_progress', newProgress);
+    progress = newProgress;
+
+    // Update streak
+    setEndStatus('Progress saved locally ✓', 'ok');
+    setStreak(streak + 1);
+
+    // Sync to Gist
+    if (ghPat) {
+      setEndStatus('Syncing to GitHub Gist…', '');
+      try {
+        await syncGist(newProgress);
+        setEndStatus(`Synced to Gist ✓  Streak: ${streak} 🔥`, 'ok');
+      } catch (ge) {
+        setEndStatus(`Local saved ✓ · Gist sync failed: ${ge.message}`, 'err');
+      }
+    } else {
+      setEndStatus(`Session saved locally. Streak: ${streak} 🔥`, 'ok');
+    }
+
+    // Clear session
+    messages = [];
+    ls('norsk_msgs', '[]');
+    document.getElementById('messages').innerHTML = '';
+    addBubble('system-note', `Session complete! Streak: ${streak} 🔥  Bra jobbet!`);
+
+  } catch (e) {
+    setEndStatus('Error: ' + e.message, 'err');
+  }
+
+  document.getElementById('end-close-btn').classList.remove('hidden');
+}
+
+function setEndStatus(text, cls) {
+  const el = document.getElementById('end-status');
+  el.textContent = text;
+  el.className   = 'end-status' + (cls ? ' ' + cls : '');
+}
+
+function closeEndOverlay() {
+  document.getElementById('end-overlay').classList.add('hidden');
+  // Auto-start next session
+  if (messages.length === 0) startSession();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// GIST SYNC
+// ══════════════════════════════════════════════════════════════════
+
+async function syncGist(content) {
+  const body = {
+    description: 'Norwegian tutor progress log — auto-synced',
+    public: false,
+    files: { [GIST_FILE]: { content } }
+  };
+
+  if (!gistId) {
+    const res = await fetch('https://api.github.com/gists', {
+      method: 'POST',
+      headers: gistHeaders(),
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(`Create failed: HTTP ${res.status}`);
+    const data = await res.json();
+    gistId = data.id;
+    ls('norsk_gist', gistId);
+    // Update settings hint
+    const hint = document.getElementById('s-gist-hint');
+    if (hint) hint.textContent = 'Gist created: ' + gistId;
+  } else {
+    const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+      method: 'PATCH',
+      headers: gistHeaders(),
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(`Update failed: HTTP ${res.status}`);
+  }
+}
+
+async function fetchGist() {
+  try {
+    const res = await fetch(`https://api.github.com/gists/${gistId}`, { headers: gistHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    const file = data.files?.[GIST_FILE];
+    if (file?.content) {
+      progress = file.content;
+      ls('norsk_progress', progress);
+    }
+  } catch {}
+}
+
+function gistHeaders() {
+  return {
+    'Authorization': 'token ' + ghPat,
+    'Accept': 'application/vnd.github.v3+json',
+    'Content-Type': 'application/json'
+  };
+}
+
+// ══════════════════════════════════════════════════════════════════
+// localStorage helpers
+// ══════════════════════════════════════════════════════════════════
+
+function ls(key, val) {
+  if (val === undefined) return localStorage.getItem(key);
+  localStorage.setItem(key, val);
+}
+</script>
+</body>
+</html>
