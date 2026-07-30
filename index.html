@@ -112,10 +112,11 @@
 
     /* ── Chat screen ── */
     #chat-screen {
-      flex: 1;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 100dvh;
       display: none;
       flex-direction: column;
-      height: 100dvh;
       overflow: hidden;
     }
 
@@ -240,8 +241,9 @@
       display: flex;
       gap: 9px;
       align-items: flex-end;
-      padding: 10px 12px;
-      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      padding: 8px;
+      padding-right: max(8px, env(safe-area-inset-right));
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
       background: var(--surface);
       border-top: 1px solid var(--border);
       flex-shrink: 0;
@@ -590,6 +592,18 @@ let busy    = false;
   if (messages.length === 0) startSession();
   else enableInput();
 })();
+
+// Keep chat height locked to visual viewport (fixes iOS keyboard scroll bug)
+if (window.visualViewport) {
+  const cs = document.getElementById('chat-screen');
+  const onVVResize = () => {
+    if (cs.style.display === 'none') return;
+    cs.style.height = window.visualViewport.height + 'px';
+    cs.style.top    = window.visualViewport.offsetTop + 'px';
+  };
+  window.visualViewport.addEventListener('resize', onVVResize, { passive: true });
+  window.visualViewport.addEventListener('scroll', onVVResize, { passive: true });
+}
 
 function setupManifest() {
   const m = {
