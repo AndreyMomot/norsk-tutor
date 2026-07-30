@@ -113,7 +113,8 @@
     /* ── Chat screen ── */
     #chat-screen {
       position: fixed;
-      top: 0; left: 0; right: 0;
+      top: 0; left: 0;
+      width: 100%;
       height: 100dvh;
       display: none;
       flex-direction: column;
@@ -255,7 +256,7 @@
       border-radius: 20px;
       padding: 10px 15px;
       color: var(--text);
-      font-size: 15px;
+      font-size: 16px; /* ≥16px prevents iOS Safari auto-zoom on focus */
       resize: none;
       outline: none;
       max-height: 120px;
@@ -593,16 +594,19 @@ let busy    = false;
   else enableInput();
 })();
 
-// Keep chat height locked to visual viewport (fixes iOS keyboard scroll bug)
+// Keep chat locked to visual viewport (fixes iOS keyboard + zoom clipping)
 if (window.visualViewport) {
   const cs = document.getElementById('chat-screen');
-  const onVVResize = () => {
+  const onVV = () => {
     if (cs.style.display === 'none') return;
-    cs.style.height = window.visualViewport.height + 'px';
-    cs.style.top    = window.visualViewport.offsetTop + 'px';
+    const vv = window.visualViewport;
+    cs.style.top    = vv.offsetTop  + 'px';
+    cs.style.left   = vv.offsetLeft + 'px';
+    cs.style.width  = vv.width      + 'px';
+    cs.style.height = vv.height     + 'px';
   };
-  window.visualViewport.addEventListener('resize', onVVResize, { passive: true });
-  window.visualViewport.addEventListener('scroll', onVVResize, { passive: true });
+  window.visualViewport.addEventListener('resize', onVV, { passive: true });
+  window.visualViewport.addEventListener('scroll', onVV, { passive: true });
 }
 
 function setupManifest() {
